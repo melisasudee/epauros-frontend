@@ -5,6 +5,8 @@ import ProgressBar from "../components/ProgressBar";
 import { useAuth } from "../contexts/AuthContext";
 
 type Comment = { id: number; content: string; author?: { name: string } };
+type AssignedUser = { id: number; name: string };
+const getAssignedUserId = (member: AssignedUser) => member.id;
 
 type Task = {
   id: number;
@@ -12,7 +14,7 @@ type Task = {
   description?: string;
   progress?: number;
   status?: string;
-  assignedUsers?: { id: number; name: string }[];
+  assignedUsers?: AssignedUser[];
   project?: { id: number; owner?: { id: number } };
 };
 
@@ -38,13 +40,14 @@ export default function TaskDetail() {
     setErr("");
     try {
       const [tasksRes, commentsRes] = await Promise.all([api.get("/tasks"), api.get(`/comments?taskId=${id}`)]);
-      const found = tasksRes.data.find((x: Task) => String(x.id) === id);
+      const taskList = tasksRes.data as Task[];
+      const found = taskList.find((x: Task) => String(x.id) === id) ?? null;
       setTask(found);
       setTitle(found?.title ?? "");
       setDetails(found?.description ?? "");
       setProgress(found?.progress ?? 0);
       setStatus(found?.status ?? "TODO");
-      setAssignees(found?.assignedUsers?.map((u) => u.id) ?? []);
+      setAssignees((found?.assignedUsers ?? []).map(getAssignedUserId));
       setComments(commentsRes.data);
       const isOwner = found?.project?.owner?.id === user?.id;
       if (isOwner) {
@@ -171,7 +174,7 @@ export default function TaskDetail() {
             <div className="form__label">Assigned team</div>
             <div className="chip-row">
               {task.assignedUsers?.length
-                ? task.assignedUsers.map((u) => (
+                ? task.assignedUsers.map((u: AssignedUser) => (
                     <span key={u.id} className="chip">
                       {u.name}
                     </span>
